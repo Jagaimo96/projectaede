@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>長編英語物語 生成・管理スタジオ（Gemini API連携）</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .api-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    button {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #334155; }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 20px 0;
+      border-bottom: 1px solid var(--border);
+      background: #131c31;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 10px 16px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.05rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    textarea { width: 100%; min-height: 110px; resize: vertical; }
+    .full-width { width: 100%; }
+    .preview-box {
+      width: 100%;
+      max-height: 280px;
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #0f172a;
+      margin-top: 8px;
+      min-height: 160px;
+    }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 276px;
+      object-fit: contain;
+    }
+    .status-bar {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      color: var(--accent);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chapter-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 12px;
+      max-height: 560px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .chapter-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chapter-item.done { border-color: var(--success); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: #064e3b; color: #6ee7b7; }
+    .badge-wait { background: #334155; color: #cbd5e1; }
+    .story-editor {
+      min-height: 460px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .small { font-size: 0.8rem; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #0f172a; color: var(--muted); }
+    /* 印刷 / PDFダウンロード用スタイル */
+    #print-area { display: none; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      header, .tabs, main { display: none !important; }
+      #print-area {
+        display: block !important;
+        padding: 24px 36px;
+        font-family: Georgia, "Times New Roman", serif;
+        color: #111;
+      }
+      #print-area h1 { font-size: 24pt; margin-bottom: 8pt; }
+      #print-area h2 { font-size: 16pt; margin-top: 24pt; border-bottom: 1px solid #ccc; padding-bottom: 4pt; page-break-after: avoid; }
+      #print-area p { font-size: 11pt; line-height: 1.7; text-align: justify; white-space: pre-wrap; }
+      .page-break { page-break-before: always; }
+    }
+  </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+<header>
+  <h1>📚 長編英語物語 生成・管理スタジオ</h1>
+  <div class="api-bar">
+    <input type="password" id="apiKey" placeholder="Gemini APIキーを入力" style="width: 200px;" />
+    <select id="modelSelect" title="使用モデル">
+      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (推奨・最新)</option>
+      <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+      <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+    </select>
+    <button class="btn-secondary" onclick="saveSettings()">キーを保存</button>
+    <button class="btn-secondary" onclick="exportProjectJSON()">現在の物語をJSON保存</button>
+    <button class="btn-secondary" onclick="document.getElementById('importFile').click()">JSON読込</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importProjectJSON(event)" />
+    <div id="authArea" style="display:flex; align-items:center; gap:8px; margin-left:6px; padding-left:10px; border-left:1px solid var(--border);">
+      <button id="btnOpenAuthModal" class="btn-secondary" onclick="openAuthModal()">🔑 Googleログイン設定</button>
+      <div id="g_id_signin"></div>
+      <div id="userBadge" style="display:none; align-items:center; gap:8px;">
+        <img id="userAvatar" src="" alt="" style="width:28px; height:28px; border-radius:50%; border:1px solid var(--border);" />
+        <span id="userName" class="small" style="color:var(--text); font-weight:600;"></span>
+        <button class="btn-secondary" style="padding:4px 8px; font-size:0.78rem;" onclick="signOutGoogle()">ログアウト</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Googleログイン設定モーダル -->
+<div id="authModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:100; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="max-width:540px; width:100%; margin:0; box-shadow:0 20px 40px rgba(0,0,0,0.5);">
+    <h2 style="display:flex; justify-content:space-between; align-items:center;">
+      <span>🔑 Googleアカウントでログイン設定</span>
+      <button class="btn-secondary" style="padding:4px 10px;" onclick="closeAuthModal()">✕</button>
+    </h2>
+    <p class="small" style="color:#e2e8f0;">
+      このアプリは単一HTMLで動作するため、ご自身の <strong>Google Cloud OAuth 2.0 クライアントID</strong> を設定すると Google ログインボタンが有効になります。ログイン中はアカウントごとに物語データを分けて保存できます。
+    </p>
+    <div id="fileProtocolWarning" style="display:none; background:#451a03; border:1px solid #d97706; color:#fde68a; padding:10px; border-radius:6px; font-size:0.82rem; margin-bottom:12px;">
+      ⚠️ 現在 <code>file://</code> で開かれているため、Googleのセキュリティ仕様によりログインがブロックされます。<code>http://localhost</code>（VS CodeのLive Serverや <code>python -m http.server</code> など）または HTTPS 公開環境で開いてください。
+    </div>
+    <label for="googleClientIdInput">Google OAuth クライアントID（例: xxxx.apps.googleusercontent.com）</label>
+    <input type="text" id="googleClientIdInput" class="full-width" placeholder="1234567890-abcdefg.apps.googleusercontent.com" style="margin-bottom:12px;" />
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-secondary" onclick="closeAuthModal()">閉じる</button>
+      <button onclick="saveGoogleClientId()">保存してログインボタンを表示</button>
+    </div>
+    <p class="small" style="margin-top:12px;">
+      ※Google Cloud Console の「APIとサービス → 認証情報 → OAuth クライアント ID（ウェブアプリケーション）」で、承認済みの JavaScript 生成元に現在のURL（例: <code>http://localhost:8000</code>）を追加してください。
+    </p>
+  </div>
+</div>
+<div style="background:#131c31; border-bottom:1px solid var(--border); padding:10px 20px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+  <span style="font-size:0.88rem; color:var(--muted); font-weight:600;">📖 物語プロジェクト:</span>
+  <select id="projectSelect" onchange="switchProject(this.value)" style="min-width:240px;"></select>
+  <button class="btn-success" onclick="createNewProject()">＋ 新しい物語</button>
+  <button class="btn-secondary" onclick="duplicateCurrentProject()">複製</button>
+  <button class="btn-danger" onclick="deleteCurrentProject()">この物語を削除</button>
+  <span class="small" id="projectCountInfo"></span>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="setup" onclick="switchTab('setup')">1. 主人公・初期設定</button>
+  <button class="tab-btn" data-tab="outline" onclick="switchTab('outline')">2. 100章あらすじ生成</button>
+  <button class="tab-btn" data-tab="write" onclick="switchTab('write')">3. 本文生成（約1万語）・PDF出力</button>
+  <button class="tab-btn" data-tab="ledger" onclick="switchTab('ledger')">4. 設定台帳（矛盾防止）</button>
+</div>
+
+<main>
+  <div class="status-bar">
+    <span id="statusText">準備完了。まず「Gemini APIキー」を入力し、主人公の画像と日本語の設定を登録してください。</span>
+    <span class="small" id="saveIndicator">ブラウザ自動保存: ON</span>
+  </div>
+
+  <!-- TAB 1: SETUP -->
+  <section id="tab-setup" class="panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>主人公の画像をアップロード</h2>
+        <input type="file" id="heroImageInput" accept="image/*" onchange="handleImageUpload(event)" />
+        <div class="preview-box" id="heroImagePreview">
+          <span class="small">画像が未選択です（PNG/JPG/WebP）</span>
+        </div>
+        <p class="small">※この画像はGeminiのマルチモーダル入力として、あらすじ生成や設定台帳への反映に使用されます。</p>
+      </div>
+      <div class="card">
+        <h2>物語の基本情報（日本語で入力）</h2>
+        <div style="margin-bottom: 10px;">
+          <label for="storyTitle">物語タイトル（仮でも可）</label>
+          <input type="text" id="storyTitle" class="full-width" placeholder="例：The Chronicles of Azure Dawn" oninput="persist()" />
+        </div>
+        <div style="margin-bottom: 10px;">
+          <label for="heroName">主人公の名前・年齢・種族・属性</label>
+          <input type="text" id="heroName" class="full-width" placeholder="例：アテナ（Athéna）、19歳、人間、光魔法の使い手" oninput="persist()" />
+        </div>
+        <div style="margin-bottom: 10px;">
+          <label for="heroPersonality">主人公の性格・口調・目的・能力</label>
+          <textarea id="heroPersonality" placeholder="例：冷静沈着で責任感が強いが、仲間を失うことを極度に恐れている。失われた古代の遺物を集め、世界を覆う霧を晴らすことが目的。" oninput="persist()"></textarea>
+        </div>
+        <div>
+          <label for="worldSetting">世界観・ジャンル・トーン・ルール（100章構成の土台）</label>
+          <textarea id="worldSetting" placeholder="例：ハイファンタジー。中世ヨーロッパ風の帝国と浮遊都市が共存する世界。魔法には代償（記憶の消耗）が伴う。シリアスかつ希望のある文体。" oninput="persist()"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>初期設定を設定台帳に反映</h2>
+      <p class="small">ここで入力した日本語設定と主人公の画像をもとに、AIが「設定台帳」の初期項目（外見特徴、世界観ルール、目的など）を自動整理します。</p>
+      <button onclick="extractInitialLedger()">✨ 画像と設定から設定台帳を初期構築</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: 100 CHAPTER OUTLINE -->
+  <section id="tab-outline" class="panel">
+    <div class="card">
+      <h2>100章のあらすじを1章ずつ生成</h2>
+      <p class="small">画像と日本語設定、さらに「設定台帳」と直前までのあらすじを参照しながら、1章ずつ矛盾なく生成します。</p>
+      <div class="meta-row">
+        <label style="margin:0;">生成する章:</label>
+        <input type="number" id="targetOutlineChapter" min="1" max="100" value="1" style="width:80px;" />
+        <button id="btnGenOneOutline" onclick="generateSingleOutline()">選択した1章のあらすじを生成</button>
+        <button id="btnGenNextOutline" class="btn-success" onclick="generateNextOutline()">次の未作成章を生成</button>
+        <button id="btnAutoOutline" class="btn-secondary" onclick="toggleAutoOutline()">連続生成を開始</button>
+        <span class="small" id="outlineProgress">作成済み: 0 / 100 章</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chapter-list" id="outlineList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: WRITE 10,000 WORDS & PDF -->
+  <section id="tab-write" class="panel">
+    <div class="card">
+      <h2>英語本文の生成（約1万語ターゲット）・PDFダウンロード</h2>
+      <p class="small">※Geminiの1回の最大出力トークン制限を回避するため、<strong>5パート構成（各パート約2,000語 × 5回 ＝ 計約10,000語）</strong>で自動的に繋げて生成し、本文と設定台帳の矛盾を防ぎます。</p>
+      <div class="meta-row">
+        <label style="margin:0;">対象章:</label>
+        <select id="writeChapterSelect" onchange="loadSelectedChapterBody()" style="min-width: 240px;"></select>
+        <button id="btnGen10k" onclick="generateTenThousandWords()">✨ この章の本文を約1万語で生成（5パート分割）</button>
+        <button id="btnGen1Part" class="btn-secondary" onclick="generateSinglePart()">+1パート追記（約2,000語）</button>
+        <button class="btn-success" onclick="updateLedgerFromChapter()">📝 本文から設定台帳を更新</button>
+      </div>
+      <div class="meta-row">
+        <button class="btn-secondary" onclick="downloadCurrentChapterPDF()">📄 この章をPDFでダウンロード（印刷ダイアログ）</button>
+        <button class="btn-secondary" onclick="downloadAllChaptersPDF()">📚 全作成済み章をまとめてPDF化</button>
+        <span class="small" id="wordCountDisplay">現在の語数: 0 words</span>
+      </div>
+      <textarea id="chapterBodyEditor" class="story-editor" placeholder="ここに生成された英語の物語本文が表示されます（手動で編集も可能です）" oninput="onBodyEdit()"></textarea>
+    </div>
+  </section>
+
+  <!-- TAB 4: SETTING LEDGER -->
+  <section id="tab-ledger" class="panel">
+    <div class="card">
+      <h2>設定台帳（Lorebook / 矛盾防止データベース）</h2>
+      <p class="small">最初に決めた設定と、本文中で新たに登場した人物・場所・アイテム・出来事・伏線を記録します。あらすじや本文の生成時は、常にこの台帳がAIへ渡されます。</p>
+      <div class="meta-row">
+        <select id="ledgerCategory">
+          <option value="人物">人物</option>
+          <option value="場所・勢力">場所・勢力</option>
+          <option value="アイテム・能力">アイテム・能力</option>
+          <option value="出来事・歴史">出来事・歴史</option>
+          <option value="伏線・制約ルール">伏線・制約ルール</option>
+        </select>
+        <input type="text" id="ledgerName" placeholder="項目名（例：アテナ、浮遊都市アウラ）" style="width:220px;" />
+        <input type="text" id="ledgerDetail" placeholder="詳細・状態・初登場章など" style="flex:1; min-width:240px;" />
+        <button onclick="addLedgerEntry()">台帳に追加</button>
+      </div>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 140px;">分類</th>
+            <th style="width: 200px;">名称</th>
+            <th>詳細・最新の状態・制約</th>
+            <th style="width: 90px;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="ledgerTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- 印刷・PDF出力専用エリア -->
+<div id="print-area"></div>
+
+<script>
+  const STORAGE_KEY = "english_story_studio_v1";
+  const PROJECTS_KEY = "english_story_studio_projects_v2";
+  const SETTINGS_KEY = "english_story_studio_settings_v2";
+  const AUTH_CLIENT_ID_KEY = "english_story_studio_google_client_id";
+  const AUTH_USER_KEY = "english_story_studio_google_user";
+  let currentUser = null; // { email, name, picture, sub }
+
+  function getProjectsStorageKey() {
+    return currentUser && currentUser.email
+      ? `${PROJECTS_KEY}_${currentUser.email}`
+      : PROJECTS_KEY;
+  }
+
+  function decodeJwtPayload(token) {
+    try {
+      const base64Url = token.split(".")[1];
+      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
+      );
+      return JSON.parse(jsonPayload);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function openAuthModal() {
+    const modal = document.getElementById("authModal");
+    modal.style.display = "flex";
+    document.getElementById("googleClientIdInput").value = localStorage.getItem(AUTH_CLIENT_ID_KEY) || "";
+    const warn = document.getElementById("fileProtocolWarning");
+    warn.style.display = (location.protocol === "file:") ? "block" : "none";
+  }
+
+  function closeAuthModal() {
+    document.getElementById("authModal").style.display = "none";
+  }
+
+  function saveGoogleClientId() {
+    const cid = document.getElementById("googleClientIdInput").value.trim();
+    if (!cid) {
+      localStorage.removeItem(AUTH_CLIENT_ID_KEY);
+      document.getElementById("g_id_signin").innerHTML = "";
+      closeAuthModal();
+      setStatus("GoogleクライアントIDをクリアしました。");
+      return;
+    }
+    localStorage.setItem(AUTH_CLIENT_ID_KEY, cid);
+    closeAuthModal();
+    initGoogleAuth();
+    setStatus("GoogleクライアントIDを保存し、ログインボタンを初期化しました。");
+  }
+
+  function initGoogleAuth() {
+    const cid = localStorage.getItem(AUTH_CLIENT_ID_KEY) || "";
+    const savedUser = localStorage.getItem(AUTH_USER_KEY);
+    if (savedUser) {
+      try { currentUser = JSON.parse(savedUser); } catch (e) { currentUser = null; }
+    }
+    updateAuthUI();
+
+    if (!cid || location.protocol === "file:") return;
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      window.google.accounts.id.initialize({
+        client_id: cid,
+        callback: handleGoogleCredentialResponse
+      });
+      if (!currentUser) {
+        document.getElementById("g_id_signin").innerHTML = "";
+        window.google.accounts.id.renderButton(
+          document.getElementById("g_id_signin"),
+          { theme: "outline", size: "medium", text: "signin_with", locale: "ja" }
+        );
+      }
+    } else {
+      // GISスクリプトの読み込み待ち
+      setTimeout(initGoogleAuth, 400);
+    }
+  }
+
+  function handleGoogleCredentialResponse(response) {
+    const payload = decodeJwtPayload(response.credential);
+    if (!payload) {
+      alert("Google認証情報の解析に失敗しました。");
+      return;
+    }
+    // 現在の未ログインデータを保存してから切り替え
+    saveAllStorage();
+
+    currentUser = {
+      email: payload.email,
+      name: payload.name || payload.email,
+      picture: payload.picture || "",
+      sub: payload.sub
+    };
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(currentUser));
+    updateAuthUI();
+
+    // アカウント専用ストレージから物語を読み込み（初回はゲストの物語を引き継ぐか空で作成）
+    const acctKey = getProjectsStorageKey();
+    const savedAcct = localStorage.getItem(acctKey);
+    if (savedAcct) {
+      try { projects = JSON.parse(savedAcct) || []; } catch (e) { projects = []; }
+    } else {
+      // 初回ログイン時は現在のデータをコピーして保存
+      saveAllStorage();
+    }
+    if (!projects.length) {
+      const first = createEmptyStory("最初の物語");
+      projects.push(first);
+    }
+    state = projects[0];
+    appSettings.activeProjectId = state.id;
+    saveAllStorage();
+    loadActiveStoryToUI();
+    renderProjectSelector();
+    setStatus(`${currentUser.name}（${currentUser.email}）としてログインしました。`);
+  }
+
+  function signOutGoogle() {
+    saveAllStorage();
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      window.google.accounts.id.disableAutoSelect();
+    }
+    currentUser = null;
+    localStorage.removeItem(AUTH_USER_KEY);
+    updateAuthUI();
+
+    // ゲスト（ローカル）データへ戻す
+    const savedProjects = localStorage.getItem(getProjectsStorageKey());
+    if (savedProjects) {
+      try { projects = JSON.parse(savedProjects) || []; } catch (e) { projects = []; }
+    }
+    if (!projects.length) {
+      projects = [createEmptyStory("最初の物語")];
+    }
+    state = projects[0];
+    appSettings.activeProjectId = state.id;
+    loadActiveStoryToUI();
+    renderProjectSelector();
+    initGoogleAuth();
+    setStatus("ログアウトしました。ローカル（未ログイン）の物語を表示しています。");
+  }
+
+  function updateAuthUI() {
+    const badge = document.getElementById("userBadge");
+    const signinBtn = document.getElementById("g_id_signin");
+    const modalBtn = document.getElementById("btnOpenAuthModal");
+    if (currentUser) {
+      badge.style.display = "flex";
+      signinBtn.style.display = "none";
+      modalBtn.style.display = "none";
+      document.getElementById("userName").textContent = currentUser.name;
+      const avatar = document.getElementById("userAvatar");
+      if (currentUser.picture) {
+        avatar.src = currentUser.picture;
+        avatar.style.display = "block";
+      } else {
+        avatar.style.display = "none";
+      }
+    } else {
+      badge.style.display = "none";
+      signinBtn.style.display = "block";
+      modalBtn.style.display = "inline-block";
+    }
+  }
+  let autoOutlineTimer = false;
+
+  function createEmptyStory(title = "無題の物語") {
+    return {
+      id: "story_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      title: title,
+      heroName: "",
+      heroPersonality: "",
+      worldSetting: "",
+      heroImageBase64: "",
+      heroImageMime: "",
+      outlines: Array.from({ length: 100 }, (_, i) => ({
+        chapter: i + 1,
+        title: "",
+        summary: ""
+      })),
+      bodies: {}, // { [chapterNum]: "english text..." }
+      ledger: [],  // [{ id, category, name, detail }]
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  let appSettings = {
+    apiKey: "",
+    model: "gemini-3.5-flash-lite",
+    activeProjectId: ""
+  };
+  let projects = [];
+  let state = createEmptyStory("最初の物語");
+
+  // 初期化（旧バージョンv1/v2のデータがある場合は自動移行）
+  function init() {
+    const savedSettings = localStorage.getItem(SETTINGS_KEY);
+    if (savedSettings) {
+      try { appSettings = { ...appSettings, ...JSON.parse(savedSettings) }; } catch (e) {}
+    }
+
+    const savedProjects = localStorage.getItem(getProjectsStorageKey());
+    if (savedProjects) {
+      try { projects = JSON.parse(savedProjects) || []; } catch (e) { projects = []; }
+    }
+
+    // 旧データ移行
+    if (projects.length === 0) {
+      const legacy = localStorage.getItem(STORAGE_KEY);
+      if (legacy) {
+        try {
+          const parsed = JSON.parse(legacy);
+          appSettings.apiKey = appSettings.apiKey || parsed.apiKey || "";
+          appSettings.model = parsed.model || appSettings.model || "gemini-3.5-flash-lite";
+          const migrated = createEmptyStory(parsed.title || "移行された物語");
+          migrated.heroName = parsed.heroName || "";
+          migrated.heroPersonality = parsed.heroPersonality || "";
+          migrated.worldSetting = parsed.worldSetting || "";
+          migrated.heroImageBase64 = parsed.heroImageBase64 || "";
+          migrated.heroImageMime = parsed.heroImageMime || "";
+          migrated.outlines = Array.isArray(parsed.outlines) && parsed.outlines.length === 100 ? parsed.outlines : migrated.outlines;
+          migrated.bodies = parsed.bodies || {};
+          migrated.ledger = parsed.ledger || [];
+          projects.push(migrated);
+          appSettings.activeProjectId = migrated.id;
+        } catch (e) {}
+      }
+    }
+
+    if (projects.length === 0) {
+      const first = createEmptyStory("最初の物語");
+      projects.push(first);
+      appSettings.activeProjectId = first.id;
+    }
+
+    if (!appSettings.model || appSettings.model === "gemini-2.5-flash") {
+      appSettings.model = "gemini-3.5-flash-lite";
+    }
+
+    const active = projects.find(p => p.id === appSettings.activeProjectId) || projects[0];
+    appSettings.activeProjectId = active.id;
+    state = active;
+
+    document.getElementById("apiKey").value = appSettings.apiKey || "";
+    document.getElementById("modelSelect").value = appSettings.model;
+    loadActiveStoryToUI();
+    renderProjectSelector();
+    initGoogleAuth();
+  }
+
+  function loadActiveStoryToUI() {
+    document.getElementById("storyTitle").value = state.title || "";
+    document.getElementById("heroName").value = state.heroName || "";
+    document.getElementById("heroPersonality").value = state.heroPersonality || "";
+    document.getElementById("worldSetting").value = state.worldSetting || "";
+    const box = document.getElementById("heroImagePreview");
+    if (state.heroImageBase64) {
+      renderHeroImage();
+    } else {
+      box.innerHTML = `<span class="small">画像が未選択です（PNG/JPG/WebP）</span>`;
+    }
+    renderOutlines();
+    renderWriteChapterSelect();
+    loadSelectedChapterBody();
+    renderLedger();
+  }
+
+  function renderProjectSelector() {
+    const sel = document.getElementById("projectSelect");
+    sel.innerHTML = "";
+    projects.forEach((p, idx) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      const outlineCount = (p.outlines || []).filter(o => o.summary && o.summary.trim()).length;
+      const label = (p.title && p.title.trim()) ? p.title.trim() : `無題の物語 ${idx + 1}`;
+      opt.textContent = `${label}（あらすじ ${outlineCount}/100）`;
+      sel.appendChild(opt);
+    });
+    sel.value = state.id;
+    document.getElementById("projectCountInfo").textContent = `保存済み: ${projects.length} 作品`;
+  }
+
+  function switchProject(projectId) {
+    if (projectId === state.id) return;
+    persist();
+    const target = projects.find(p => p.id === projectId);
+    if (!target) return;
+    state = target;
+    appSettings.activeProjectId = target.id;
+    saveAllStorage();
+    loadActiveStoryToUI();
+    renderProjectSelector();
+    setStatus(`「${target.title || '無題の物語'}」に切り替えました。`);
+  }
+
+  function createNewProject() {
+    persist();
+    const newName = prompt("新しい物語のタイトルを入力してください：", `新しい物語 ${projects.length + 1}`);
+    if (newName === null) return;
+    const story = createEmptyStory(newName.trim() || `無題の物語 ${projects.length + 1}`);
+    projects.push(story);
+    state = story;
+    appSettings.activeProjectId = story.id;
+    saveAllStorage();
+    loadActiveStoryToUI();
+    renderProjectSelector();
+    switchTab("setup");
+    setStatus(`新しい物語「${story.title}」を作成しました。`);
+  }
+
+  function duplicateCurrentProject() {
+    persist();
+    const copy = JSON.parse(JSON.stringify(state));
+    copy.id = "story_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    copy.title = (state.title || "無題の物語") + "（コピー）";
+    copy.updatedAt = new Date().toISOString();
+    projects.push(copy);
+    state = copy;
+    appSettings.activeProjectId = copy.id;
+    saveAllStorage();
+    loadActiveStoryToUI();
+    renderProjectSelector();
+    setStatus(`「${copy.title}」を複製しました。`);
+  }
+
+  function deleteCurrentProject() {
+    if (projects.length <= 1) {
+      alert("最後の1作品は削除できません。新しく作成してから削除してください。");
+      return;
+    }
+    const label = state.title || "無題の物語";
+    if (!confirm(`「${label}」を削除しますか？この操作は取り消せません。`)) return;
+    projects = projects.filter(p => p.id !== state.id);
+    state = projects[0];
+    appSettings.activeProjectId = state.id;
+    saveAllStorage();
+    loadActiveStoryToUI();
+    renderProjectSelector();
+    setStatus(`「${label}」を削除しました。`);
+  }
+
+  function saveAllStorage() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
+      localStorage.setItem(getProjectsStorageKey(), JSON.stringify(projects));
+      document.getElementById("saveIndicator").textContent = "ブラウザ自動保存: 済";
+    } catch (e) {
+      document.getElementById("saveIndicator").textContent = "容量注意: JSON保存をご利用ください";
+    }
+  }
+
+  function persist() {
+    state.title = document.getElementById("storyTitle").value;
+    state.heroName = document.getElementById("heroName").value;
+    state.heroPersonality = document.getElementById("heroPersonality").value;
+    state.worldSetting = document.getElementById("worldSetting").value;
+    state.updatedAt = new Date().toISOString();
+    appSettings.model = document.getElementById("modelSelect").value;
+    saveAllStorage();
+    renderProjectSelector();
+    initGoogleAuth();
+  }
+
+  function saveSettings() {
+    appSettings.apiKey = document.getElementById("apiKey").value.trim();
+    appSettings.model = document.getElementById("modelSelect").value;
+    saveAllStorage();
+    setStatus("APIキーとモデル設定を保存しました（全物語で共通利用）。");
+  }
+
+  function setStatus(msg) {
+    document.getElementById("statusText").textContent = msg;
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabId));
+    if (tabId === "write") {
+      renderWriteChapterSelect();
+      loadSelectedChapterBody();
+    }
+  }
+
+  // 画像アップロード
+  function handleImageUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = e.target.result;
+      const [header, base64] = dataUrl.split(",");
+      const mimeMatch = header.match(/data:(.*?);base64/);
+      state.heroImageBase64 = base64;
+      state.heroImageMime = mimeMatch ? mimeMatch[1] : file.type;
+      renderHeroImage();
+      persist();
+      setStatus("主人公の画像を読み込みました。");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderHeroImage() {
+    const box = document.getElementById("heroImagePreview");
+    box.innerHTML = `<img src="data:${state.heroImageMime};base64,${state.heroImageBase64}" alt="主人公画像" />`;
+  }
+
+  // JSONを安全にパースするヘルパー（マークダウン記号や前後の余計な文字を除去）
+  function safeParseJSON(raw) {
+    let text = String(raw || "").replace(/```json/gi, "").replace(/```/g, "").trim();
+    try {
+      return JSON.parse(text);
+    } catch (e1) {
+      // 最初の { ... } または [ ... ] を抽出して再試行
+      const firstObj = text.indexOf("{");
+      const lastObj = text.lastIndexOf("}");
+      const firstArr = text.indexOf("[");
+      const lastArr = text.lastIndexOf("]");
+      let candidate = text;
+      if (firstArr !== -1 && lastArr > firstArr && (firstObj === -1 || firstArr < firstObj)) {
+        candidate = text.slice(firstArr, lastArr + 1);
+      } else if (firstObj !== -1 && lastObj > firstObj) {
+        candidate = text.slice(firstObj, lastObj + 1);
+      }
+      // 文字列内の生の改行をエスケープして再試行
+      try {
+        return JSON.parse(candidate);
+      } catch (e2) {
+        const sanitized = candidate.replace(/\r?\n/g, "\\n");
+        return JSON.parse(sanitized);
+      }
+    }
+  }
+
+  // Gemini API呼び出し
+  async function callGemini(promptText, includeImage = false, jsonMode = false) {
+    const apiKey = document.getElementById("apiKey").value.trim() || appSettings.apiKey;
+    if (!apiKey) {
+      alert("画面右上に「Gemini APIキー」を入力してください。");
+      throw new Error("APIキー未入力");
+    }
+    const model = document.getElementById("modelSelect").value || "gemini-3.5-flash-lite";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const parts = [];
+    if (includeImage && state.heroImageBase64) {
+      parts.push({
+        inline_data: {
+          mime_type: state.heroImageMime || "image/png",
+          data: state.heroImageBase64
+        }
+      });
+    }
+    parts.push({ text: promptText });
+
+    const generationConfig = {
+      temperature: jsonMode ? 0.5 : 0.8,
+      maxOutputTokens: 8192
+    };
+    if (jsonMode) {
+      generationConfig.responseMimeType = "application/json";
+    }
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig
+      })
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`APIエラー (${res.status}): ${errText}`);
+    }
+    const data = await res.json();
+    const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!candidate) throw new Error("Geminiからの応答が空でした。");
+    return candidate;
+  }
+
+  // 台帳をテキスト化
+  function formatLedgerForPrompt() {
+    if (!state.ledger.length) return "（まだ登録された台帳項目はありません）";
+    return state.ledger.map(item => `- [${item.category}] ${item.name}: ${item.detail}`).join("\n");
+  }
+
+  // 1. 初期設定を台帳へ自動構築
+  async function extractInitialLedger() {
+    persist();
+    setStatus("画像と日本語設定を分析し、設定台帳を構築しています...");
+    try {
+      const prompt = `
+あなたは長編ファンタジー小説の優秀な編集者です。
+提供された「主人公の画像」と以下の「日本語の初期設定」から、100章の物語で矛盾を起こさないための「設定台帳」の初期項目を抽出・整理してください。
+必ず以下のJSON配列形式のみを返してください（Markdownのコードブロックは不要）。
+[{"category":"人物","name":"名前","detail":"画像から読み取れる外見特徴＋設定"}, ...]
+category は「人物」「場所・勢力」「アイテム・能力」「出来事・歴史」「伏線・制約ルール」のいずれかにすること。
+
+【タイトル】${state.title}
+【主人公】${state.heroName}
+【性格・目的・能力】${state.heroPersonality}
+【世界観・ルール】${state.worldSetting}
+      `.trim();
+
+      const raw = await callGemini(prompt, true, true);
+      const entries = safeParseJSON(raw);
+      if (Array.isArray(entries)) {
+        entries.forEach(e => {
+          state.ledger.push({
+            id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+            category: e.category || "人物",
+            name: e.name || "名称未設定",
+            detail: e.detail || ""
+          });
+        });
+        persist();
+        renderLedger();
+        setStatus(`設定台帳に ${entries.length} 件の初期設定を追加しました。`);
+      }
+    } catch (e) {
+      setStatus("エラー: " + e.message);
+      alert("設定台帳の自動構築に失敗しました: " + e.message);
+    }
+  }
+
+  // 2. 100章のあらすじを1章ずつ生成
+  function renderOutlines() {
+    const list = document.getElementById("outlineList");
+    list.innerHTML = "";
+    let doneCount = 0;
+    state.outlines.forEach(o => {
+      const hasContent = Boolean(o.summary && o.summary.trim());
+      if (hasContent) doneCount++;
+      const div = document.createElement("div");
+      div.className = "chapter-item" + (hasContent ? " done" : "");
+      div.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>第${o.chapter}章</strong>
+          <span class="badge ${hasContent ? 'badge-ok' : 'badge-wait'}">${hasContent ? '作成済' : '未作成'}</span>
+        </div>
+        <div class="small" style="color:#e2e8f0; font-weight:600;">${o.title || "（タイトル未生成）"}</div>
+        <div class="small" style="white-space:pre-wrap;">${o.summary || "まだあらすじがありません。"}</div>
+        <div style="margin-top:auto; display:flex; gap:6px; padding-top:6px;">
+          <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="openOutlineForWrite(${o.chapter})">本文タブへ</button>
+          <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="regenerateChapterOutline(${o.chapter})">再生成</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+    document.getElementById("outlineProgress").textContent = `作成済み: ${doneCount} / 100 章`;
+  }
+
+  function openOutlineForWrite(ch) {
+    switchTab("write");
+    document.getElementById("writeChapterSelect").value = String(ch);
+    loadSelectedChapterBody();
+  }
+
+  function regenerateChapterOutline(ch) {
+    document.getElementById("targetOutlineChapter").value = String(ch);
+    generateSingleOutline();
+  }
+
+  async function generateSingleOutline() {
+    const ch = Math.max(1, Math.min(100, parseInt(document.getElementById("targetOutlineChapter").value, 10) || 1));
+    await generateOutlineForChapter(ch);
+  }
+
+  async function generateNextOutline() {
+    const next = state.outlines.find(o => !o.summary || !o.summary.trim());
+    if (!next) {
+      setStatus("全100章のあらすじが作成済みです！");
+      autoOutlineTimer = false;
+      document.getElementById("btnAutoOutline").textContent = "連続生成を開始";
+      return false;
+    }
+    document.getElementById("targetOutlineChapter").value = String(next.chapter);
+    await generateOutlineForChapter(next.chapter);
+    return true;
+  }
+
+  async function toggleAutoOutline() {
+    autoOutlineTimer = !autoOutlineTimer;
+    const btn = document.getElementById("btnAutoOutline");
+    btn.textContent = autoOutlineTimer ? "連続生成を停止" : "連続生成を開始";
+    while (autoOutlineTimer) {
+      const ok = await generateNextOutline();
+      if (!ok) break;
+      await new Promise(r => setTimeout(r, 1500)); // レート制限回避の待機
+    }
+  }
+
+  async function generateOutlineForChapter(ch) {
+    persist();
+    setStatus(`第${ch}章のあらすじを生成中...`);
+    const prevSummaries = state.outlines
+      .slice(Math.max(0, ch - 6), ch - 1)
+      .filter(o => o.summary)
+      .map(o => `第${o.chapter}章「${o.title}」: ${o.summary}`)
+      .join("\n");
+
+    const prompt = `
+全100章構成の長編英語物語のうち、**第${ch}章**のあらすじを日本語で作成してください。
+【全体構成の目安】
+- 第1〜25章: 導入・旅立ち・初期の仲間と世界の謎の提示
+- 第26〜50章: 試練・中盤の転換点・黒幕の片鱗
+- 第51〜75章: 深化・喪失と再生・世界の真実への接近
+- 第76〜100章: 最終局面・決戦・結末
+
+【物語タイトル】${state.title}
+【主人公】${state.heroName}
+【性格・目的・能力】${state.heroPersonality}
+【世界観】${state.worldSetting}
+【設定台帳（矛盾禁止）】
+${formatLedgerForPrompt()}
+
+【直近の章のあらすじ】
+${prevSummaries || "（第1章のため直前なし）"}
+
+必ず以下のJSON形式のみを返してください（コードブロック不要）。
+{"title":"英語または日本語の章タイトル","summary":"第${ch}章の具体的なあらすじ（200〜350文字程度）"}
+    `.trim();
+
+    try {
+      const raw = await callGemini(prompt, ch === 1, true);
+      const parsed = safeParseJSON(raw);
+      state.outlines[ch - 1] = {
+        chapter: ch,
+        title: parsed.title || `Chapter ${ch}`,
+        summary: parsed.summary || ""
+      };
+      persist();
+      renderOutlines();
+      setStatus(`第${ch}章のあらすじを生成しました。`);
+    } catch (e) {
+      autoOutlineTimer = false;
+      document.getElementById("btnAutoOutline").textContent = "連続生成を開始";
+      setStatus(`第${ch}章の生成エラー: ${e.message}`);
+    }
+  }
+
+  // 3. 本文生成（約1万語＝5パート分割）
+  function renderWriteChapterSelect() {
+    const sel = document.getElementById("writeChapterSelect");
+    const prev = sel.value || "1";
+    sel.innerHTML = "";
+    state.outlines.forEach(o => {
+      const opt = document.createElement("option");
+      opt.value = String(o.chapter);
+      const words = countWords(state.bodies[o.chapter] || "");
+      opt.textContent = `第${o.chapter}章: ${o.title || '未題'} (${words.toLocaleString()} words)`;
+      sel.appendChild(opt);
+    });
+    sel.value = prev;
+  }
+
+  function loadSelectedChapterBody() {
+    const ch = document.getElementById("writeChapterSelect").value || "1";
+    const text = state.bodies[ch] || "";
+    document.getElementById("chapterBodyEditor").value = text;
+    updateWordCount(text);
+  }
+
+  function onBodyEdit() {
+    const ch = document.getElementById("writeChapterSelect").value || "1";
+    const text = document.getElementById("chapterBodyEditor").value;
+    state.bodies[ch] = text;
+    updateWordCount(text);
+    persist();
+  }
+
+  function countWords(text) {
+    if (!text || !text.trim()) return 0;
+    return text.trim().split(/\s+/).length;
+  }
+
+  function updateWordCount(text) {
+    document.getElementById("wordCountDisplay").textContent = `現在の語数: ${countWords(text).toLocaleString()} words`;
+  }
+
+  async function generateSinglePart(partIndex = null, totalParts = 5) {
+    const ch = parseInt(document.getElementById("writeChapterSelect").value, 10) || 1;
+    const outline = state.outlines[ch - 1];
+    if (!outline || !outline.summary) {
+      alert(`先に第${ch}章のあらすじを作成してください。`);
+      return;
+    }
+
+    const currentText = state.bodies[ch] || "";
+    const tailSnippet = currentText.slice(-2500);
+    const partLabel = partIndex ? `パート ${partIndex}/${totalParts}` : "続きのパート";
+
+    setStatus(`第${ch}章の英語本文（${partLabel}・約2,000語）を生成中...`);
+
+    const prompt = `
+You are an acclaimed fantasy novelist writing a rich, immersive long-form novel in fluent literary English.
+Write **approx. 2,000 English words** for **Chapter ${ch}: "${outline.title}"** (${partLabel}).
+Maintain strict consistency with the Setting Ledger below. Never contradict character appearances, names, abilities, locations, or established lore.
+
+【Story Title】${state.title}
+【Protagonist】${state.heroName}
+【Personality / Goals / Powers】${state.heroPersonality}
+【World Setting】${state.worldSetting}
+【Setting Ledger (Must Obey Strictly)】
+${formatLedgerForPrompt()}
+
+【Chapter ${ch} Outline (in Japanese)】
+${outline.summary}
+
+【Previous Ending Excerpt (Continue seamlessly from here if present)】
+${tailSnippet || "(Start of Chapter " + ch + ")"}
+
+Instructions:
+- Write solely the novel prose in English (no meta-commentary, no Japanese, no headings like "Part X").
+- Use vivid sensory descriptions, deep internal monologue, meaningful dialogue, and natural pacing.
+    `.trim();
+
+    const chunk = await callGemini(prompt, false);
+    const updated = currentText ? (currentText.trim() + "\n\n" + chunk.trim()) : chunk.trim();
+    state.bodies[ch] = updated;
+    document.getElementById("chapterBodyEditor").value = updated;
+    updateWordCount(updated);
+    persist();
+    renderWriteChapterSelect();
+    setStatus(`第${ch}章（${partLabel}）を生成・追記しました。合計 ${countWords(updated).toLocaleString()} words`);
+  }
+
+  async function generateTenThousandWords() {
+    const ch = parseInt(document.getElementById("writeChapterSelect").value, 10) || 1;
+    const outline = state.outlines[ch - 1];
+    if (!outline || !outline.summary) {
+      alert(`先に第${ch}章のあらすじを作成してください。`);
+      return;
+    }
+    const btn = document.getElementById("btnGen10k");
+    btn.disabled = true;
+    try {
+      for (let i = 1; i <= 5; i++) {
+        await generateSinglePart(i, 5);
+        await new Promise(r => setTimeout(r, 1500));
+      }
+      setStatus(`第${ch}章の本文生成が完了しました！現在の語数: ${countWords(state.bodies[ch]).toLocaleString()} words`);
+    } catch (e) {
+      setStatus("生成中断: " + e.message);
+      alert("本文生成中にエラーが発生しました: " + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // 本文から設定台帳を自動更新
+  async function updateLedgerFromChapter() {
+    const ch = parseInt(document.getElementById("writeChapterSelect").value, 10) || 1;
+    const body = state.bodies[ch] || "";
+    if (!body.trim()) {
+      alert("この章の本文がまだありません。");
+      return;
+    }
+    setStatus(`第${ch}章の本文から新登場の人物・出来事・伏線を抽出しています...`);
+    try {
+      const prompt = `
+以下の英語小説の本文（第${ch}章）を読み、設定台帳に新たに追加すべき「新登場の人物・場所・アイテム・重要な出来事・状態変化・伏線」を抽出してください。
+すでに設定台帳にある内容と重複するものは省き、新しい事実や状態変化のみを日本語でJSON配列で返してください（コードブロック不要）。
+[{"category":"人物|場所・勢力|アイテム・能力|出来事・歴史|伏線・制約ルール","name":"名称","detail":"第${ch}章での出来事や特徴"}]
+
+【現在の設定台帳】
+${formatLedgerForPrompt()}
+
+【第${ch}章の本文（抜粋）】
+${body.slice(0, 28000)}
+      `.trim();
+
+      const raw = await callGemini(prompt, false, true);
+      const newItems = safeParseJSON(raw);
+      if (Array.isArray(newItems) && newItems.length) {
+        newItems.forEach(item => {
+          state.ledger.push({
+            id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+            category: item.category || "出来事・歴史",
+            name: item.name || "新規項目",
+            detail: item.detail || ""
+          });
+        });
+        persist();
+        renderLedger();
+        setStatus(`設定台帳に ${newItems.length} 件の新情報を自動追記しました。`);
+      } else {
+        setStatus("新しく追加する設定項目はありませんでした。");
+      }
+    } catch (e) {
+      setStatus("台帳更新エラー: " + e.message);
+      alert("設定台帳の更新に失敗しました: " + e.message);
+    }
+  }
+
+  // 4. 設定台帳のCRUD
+  function renderLedger() {
+    const tbody = document.getElementById("ledgerTableBody");
+    tbody.innerHTML = "";
+    if (!state.ledger.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="small" style="text-align:center;">まだ登録がありません。「1. 主人公・初期設定」から自動構築するか、上から手動で追加してください。</td></tr>`;
+      return;
+    }
+    state.ledger.forEach(item => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(item.category)}</td>
+        <td><strong>${escapeHtml(item.name)}</strong></td>
+        <td style="white-space:pre-wrap;">${escapeHtml(item.detail)}</td>
+        <td><button class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteLedgerEntry('${item.id}')">削除</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function addLedgerEntry() {
+    const category = document.getElementById("ledgerCategory").value;
+    const name = document.getElementById("ledgerName").value.trim();
+    const detail = document.getElementById("ledgerDetail").value.trim();
+    if (!name) return alert("項目名を入力してください。");
+    state.ledger.push({ id: Date.now().toString(), category, name, detail });
+    document.getElementById("ledgerName").value = "";
+    document.getElementById("ledgerDetail").value = "";
+    persist();
+    renderLedger();
+  }
+
+  function deleteLedgerEntry(id) {
+    state.ledger = state.ledger.filter(x => x.id !== id);
+    persist();
+    renderLedger();
+  }
+
+  // PDFダウンロード（ブラウザの印刷→PDFに保存）
+  function downloadCurrentChapterPDF() {
+    const ch = parseInt(document.getElementById("writeChapterSelect").value, 10) || 1;
+    const outline = state.outlines[ch - 1];
+    const body = state.bodies[ch] || "";
+    if (!body.trim()) return alert("本文がありません。");
+    const printArea = document.getElementById("print-area");
+    printArea.innerHTML = `
+      <h1>${escapeHtml(state.title || "Untitled Novel")}</h1>
+      <h2>Chapter ${ch}: ${escapeHtml(outline.title || "")}</h2>
+      <p>${escapeHtml(body)}</p>
+    `;
+    window.print();
+  }
+
+  function downloadAllChaptersPDF() {
+    const written = state.outlines.filter(o => state.bodies[o.chapter] && state.bodies[o.chapter].trim());
+    if (!written.length) return alert("本文が作成済みの章がありません。");
+    const printArea = document.getElementById("print-area");
+    let html = `<h1>${escapeHtml(state.title || "Untitled Novel")}</h1>`;
+    written.forEach((o, idx) => {
+      html += `<div class="${idx > 0 ? 'page-break' : ''}">
+        <h2>Chapter ${o.chapter}: ${escapeHtml(o.title || "")}</h2>
+        <p>${escapeHtml(state.bodies[o.chapter])}</p>
+      </div>`;
+    });
+    printArea.innerHTML = html;
+    window.print();
+  }
+
+  // JSONバックアップ
+  function exportProjectJSON() {
+    persist();
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(state.title || "story_project").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
+    a.click();
+  }
+
+  function importProjectJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const imported = createEmptyStory(parsed.title || "読み込んだ物語");
+        imported.heroName = parsed.heroName || "";
+        imported.heroPersonality = parsed.heroPersonality || "";
+        imported.worldSetting = parsed.worldSetting || "";
+        imported.heroImageBase64 = parsed.heroImageBase64 || "";
+        imported.heroImageMime = parsed.heroImageMime || "";
+        imported.outlines = Array.isArray(parsed.outlines) && parsed.outlines.length === 100 ? parsed.outlines : imported.outlines;
+        imported.bodies = parsed.bodies || {};
+        imported.ledger = parsed.ledger || [];
+        projects.push(imported);
+        state = imported;
+        appSettings.activeProjectId = imported.id;
+        saveAllStorage();
+        loadActiveStoryToUI();
+        renderProjectSelector();
+        setStatus(`「${imported.title}」を新しい物語として読み込みました。`);
+      } catch (err) {
+        alert("JSONファイルの読み込みに失敗しました。");
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  init();
+</script>
+</body>
+</html>
